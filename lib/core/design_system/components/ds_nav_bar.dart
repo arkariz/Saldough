@@ -12,7 +12,12 @@ import 'package:saldough/core/design_system/tokens/ds_radius.dart';
 @immutable
 class DsNavItem {
   /// Membuat tab.
-  const DsNavItem({required this.icon, required this.label, this.activeIcon, this.asset});
+  const DsNavItem({
+    required this.icon,
+    required this.label,
+    this.activeIcon,
+    this.asset,
+  });
 
   /// Ikon.
   final IconData icon;
@@ -87,7 +92,11 @@ class DsNavBar extends StatelessWidget {
         <Widget>[
           for (var i = 0; i < items.length; i++)
             Expanded(
-              child: _Tab(item: items[i], active: i == currentIndex, onTap: () => onSelected(i)),
+              child: _Tab(
+                item: items[i],
+                active: i == currentIndex,
+                onTap: () => onSelected(i),
+              ),
             ),
         ]..insert(
           slot,
@@ -127,7 +136,10 @@ class DsNavBar extends StatelessWidget {
             height: 64 + _bump,
             child: Padding(
               padding: const EdgeInsets.only(top: _bump),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
             ),
           ),
         ),
@@ -137,6 +149,121 @@ class DsNavBar extends StatelessWidget {
 
   /// Tinggi zona tonjolan tombol tengah di atas bilah.
   static const double _bump = 12;
+}
+
+/// Rel navigasi vertikal: padanan [DsNavBar] untuk layar lebar (layar dalam
+/// iPhone Duo). Urutan sama dengan bilah (tombol tengah di antara tab), tepi
+/// dalam berpita garis rambut; bawaannya di kanan, [onRight] false ke kiri.
+class DsNavRail extends StatelessWidget {
+  /// Membuat rel navigasi.
+  const DsNavRail({
+    required this.items,
+    required this.currentIndex,
+    required this.onSelected,
+    required this.centerLabel,
+    required this.onCenterPressed,
+    this.onRight = true,
+    this.railWidth = width,
+    this.centerIcon = Icons.add,
+    this.onCenterLongPress,
+    this.centerHint,
+    this.centerWrapper,
+    super.key,
+  });
+
+  /// Tab, tanpa tombol tengah.
+  final List<DsNavItem> items;
+
+  /// Indeks tab aktif di [items].
+  final int currentIndex;
+
+  /// Dipanggil dengan indeks tab yang diketuk.
+  final ValueChanged<int> onSelected;
+
+  /// Label tombol tengah ("Catat").
+  final String centerLabel;
+
+  /// Ikon tombol tengah.
+  final IconData centerIcon;
+
+  /// Dipanggil saat tombol tengah diketuk.
+  final VoidCallback onCenterPressed;
+
+  /// Dipanggil saat tombol tengah ditekan lama.
+  final VoidCallback? onCenterLongPress;
+
+  /// Petunjuk pembaca layar tombol tengah.
+  final String? centerHint;
+
+  /// Pembungkus tombol tengah, mis. target sorot tur.
+  final Widget Function(Widget button)? centerWrapper;
+
+  /// Rel di tepi kanan (garis rambut di sisi kiri rel).
+  final bool onRight;
+
+  /// Lebar rel bawaan.
+  static const double width = 88;
+
+  /// Lebar rel: bawaan [width], atau selebar strip sistem yang ditempatinya.
+  final double railWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds.colors;
+    final slot = items.length ~/ 2;
+    final cells =
+        <Widget>[
+          for (var i = 0; i < items.length; i++)
+            SizedBox(
+              height: 64,
+              child: _Tab(
+                item: items[i],
+                active: i == currentIndex,
+                onTap: () => onSelected(i),
+              ),
+            ),
+        ]..insert(
+          slot,
+          // `Align` melonggarkan constraint tinggi: `OverflowBox` tombol
+          // (maxHeight 76) tak boleh menerima tinggi minimum yang ketat.
+          SizedBox(
+            height: 84,
+            child: Align(
+              child: _CenterAction(
+                label: centerLabel,
+                icon: centerIcon,
+                onPressed: onCenterPressed,
+                onLongPress: onCenterLongPress,
+                hint: centerHint,
+                wrapper: centerWrapper,
+              ),
+            ),
+          ),
+        );
+    final edge = BorderSide(color: c.outlineSubtle);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.surfaceCanvas,
+        border: Border(
+          left: onRight ? edge : BorderSide.none,
+          right: onRight ? BorderSide.none : edge,
+        ),
+      ),
+      child: SafeArea(
+        // Lebarnya sudah mencakup strip sistem di sisinya; hanya atas dan
+        // bawah yang perlu menghindari area aman.
+        left: false,
+        right: false,
+        child: SizedBox(
+          width: railWidth,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: cells,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Tab extends StatelessWidget {
@@ -176,9 +303,14 @@ class _Tab extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     item.label,
-                    style: ds.typography.pixelCaption.copyWith(color: color, fontSize: 10),
+                    style: ds.typography.pixelCaption.copyWith(
+                      color: color,
+                      fontSize: 10,
+                    ),
                     maxLines: 1,
-                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                    textScaler: MediaQuery.textScalerOf(
+                      context,
+                    ).clamp(maxScaleFactor: 1.3),
                   ),
                 ),
               ],
@@ -193,7 +325,11 @@ class _Tab extends StatelessWidget {
 /// Ikon tab: ilustrasi clay (pudar dan keabuan bila tidak aktif) atau ikon
 /// biasa bila tab tidak punya aset.
 class _TabIcon extends StatelessWidget {
-  const _TabIcon({required this.item, required this.active, required this.color});
+  const _TabIcon({
+    required this.item,
+    required this.active,
+    required this.color,
+  });
 
   final DsNavItem item;
   final bool active;
@@ -203,7 +339,11 @@ class _TabIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final asset = item.asset;
     if (asset == null) {
-      return Icon(active ? (item.activeIcon ?? item.icon) : item.icon, size: 22, color: color);
+      return Icon(
+        active ? (item.activeIcon ?? item.icon) : item.icon,
+        size: 22,
+        color: color,
+      );
     }
     final picture = SvgPicture.asset(asset, width: 28, height: 28);
     if (active) return picture;
@@ -280,7 +420,11 @@ class _CenterAction extends StatelessWidget {
                         ],
                       ),
                       boxShadow: [
-                        BoxShadow(color: c.actionPrimary.withValues(alpha: 0.4), offset: const Offset(0, 6), blurRadius: 14),
+                        BoxShadow(
+                          color: c.actionPrimary.withValues(alpha: 0.4),
+                          offset: const Offset(0, 6),
+                          blurRadius: 14,
+                        ),
                       ],
                     ),
                     child: Stack(
@@ -298,7 +442,10 @@ class _CenterAction extends StatelessWidget {
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                colors: [Colors.white.withValues(alpha: 0.55), Colors.white.withValues(alpha: 0)],
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.55),
+                                  Colors.white.withValues(alpha: 0),
+                                ],
                               ),
                             ),
                           ),
@@ -307,7 +454,11 @@ class _CenterAction extends StatelessWidget {
                         Positioned(
                           right: 9,
                           bottom: 7,
-                          child: Icon(Icons.eco, size: 10, color: c.primaryFixed),
+                          child: Icon(
+                            Icons.eco,
+                            size: 10,
+                            color: c.primaryFixed,
+                          ),
                         ),
                       ],
                     ),
@@ -317,8 +468,13 @@ class _CenterAction extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       label,
-                      style: ds.typography.pixelCaption.copyWith(color: c.textSecondary, fontSize: 10),
-                      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                      style: ds.typography.pixelCaption.copyWith(
+                        color: c.textSecondary,
+                        fontSize: 10,
+                      ),
+                      textScaler: MediaQuery.textScalerOf(
+                        context,
+                      ).clamp(maxScaleFactor: 1.3),
                     ),
                   ),
                 ],

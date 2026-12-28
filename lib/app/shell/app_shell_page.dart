@@ -8,6 +8,7 @@ import 'package:saldough/core/design_system/design_system.dart';
 import 'package:saldough/core/foundation/navigation/route_navigation.dart';
 import 'package:saldough/core/foundation/review/review_service.dart';
 import 'package:saldough/core/i18n/strings.g.dart';
+import 'package:saldough/core/presentation/layout/shell_nav_layout.dart';
 import 'package:saldough/core/presentation/spotlight/spotlight.dart';
 import 'package:saldough/core/presentation/widgets/clay_icons.dart';
 import 'package:saldough/features/account/presentation/navigation/account_route_keys.dart';
@@ -117,7 +118,12 @@ class _AppShellPageState extends State<AppShellPage> {
     final report = AppReboot.report.value;
     if (report == null || !mounted) return;
     AppReboot.report.value = null;
-    unawaited(context.pushRoute(DataPortabilityRouteKeys.restoreDone, RestoreDoneInput(report)));
+    unawaited(
+      context.pushRoute(
+        DataPortabilityRouteKeys.restoreDone,
+        RestoreDoneInput(report),
+      ),
+    );
   }
 
   /// Segmen tab Rencana yang tampil (T-15.4). Awal sesi Bulan ini, sesudah
@@ -179,6 +185,76 @@ class _AppShellPageState extends State<AppShellPage> {
   static bool _captureSupported(GetIt container) =>
       container.isRegistered<NotificationCaptureGateway>() && container<NotificationCaptureGateway>().isSupported;
 
+  /// Lebar rel: selebar strip sistem kanan bila ada (layar luar Duo), bila
+  /// tidak lebar bawaan.
+  double _railWidth(BuildContext context) {
+    final padding = MediaQuery.paddingOf(context);
+    return ShellNavLayout.hasRightStrip(MediaQuery.sizeOf(context), padding)
+        ? padding.right.clamp(72, DsNavRail.width * 1.5).toDouble()
+        : DsNavRail.width;
+  }
+
+  /// Navigasi utama: bilah bawah, atau rel samping di layar lebar (Duo).
+  Widget _buildNav(BuildContext context, ShellNavPlacement placement) {
+    final items = [
+      DsNavItem(
+        icon: Icons.home_outlined,
+        asset: ClayIcons.house,
+        label: t.appShell.homeTabLabel,
+      ),
+      DsNavItem(
+        icon: Icons.receipt_long_outlined,
+        asset: ClayIcons.receipt,
+        label: t.appShell.transactionsTabLabel,
+      ),
+      DsNavItem(
+        icon: Icons.event_note_outlined,
+        asset: ClayIcons.calendar,
+        label: t.appShell.planTabLabel,
+      ),
+      DsNavItem(
+        icon: Icons.account_balance_wallet_outlined,
+        asset: ClayIcons.walletNav,
+        label: t.appShell.walletsTabLabel,
+      ),
+    ];
+    void onSelected(int tabIndex) => _onDestinationSelected(context, tabIndex);
+    void onRecord() => unawaited(_openRecord(context));
+    void onRecordLong() => unawaited(_openRecord(context, voice: true));
+    // Satu tombol, dua langkah tur: Catat lalu tekan lama untuk suara
+    // (ADR-021, ADR-034 §3.3).
+    Widget wrapper(Widget button) => SpotlightTarget(
+      spotlightKey: SpotlightKey.homeVoice,
+      child: SpotlightTarget(
+        spotlightKey: SpotlightKey.homeRecord,
+        child: button,
+      ),
+    );
+    if (placement.isSide) {
+      return DsNavRail(
+        railWidth: _railWidth(context),
+        currentIndex: _activeTab,
+        onSelected: onSelected,
+        items: items,
+        centerLabel: t.appShell.recordAction,
+        centerHint: t.appShell.recordVoiceHint,
+        onCenterPressed: onRecord,
+        onCenterLongPress: onRecordLong,
+        centerWrapper: wrapper,
+      );
+    }
+    return DsNavBar(
+      currentIndex: _activeTab,
+      onSelected: onSelected,
+      items: items,
+      centerLabel: t.appShell.recordAction,
+      centerHint: t.appShell.recordVoiceHint,
+      onCenterPressed: onRecord,
+      onCenterLongPress: onRecordLong,
+      centerWrapper: wrapper,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final parentContainer = ScopeProvider.of(context);
@@ -194,8 +270,14 @@ class _AppShellPageState extends State<AppShellPage> {
         onShowWallets: () => _onDestinationSelected(context, _walletsTabIndex),
         updateHost: Column(
           children: [
-            WhatsNewHost(container: parentContainer, active: _activeTab == _homeTabIndex),
-            TrialGiftHost(container: parentContainer, active: _activeTab == _homeTabIndex),
+            WhatsNewHost(
+              container: parentContainer,
+              active: _activeTab == _homeTabIndex,
+            ),
+            TrialGiftHost(
+              container: parentContainer,
+              active: _activeTab == _homeTabIndex,
+            ),
             AppUpdateBanner(container: parentContainer, board: _statusBoard),
             PlusHomeCard(container: parentContainer),
           ],
@@ -212,7 +294,10 @@ class _AppShellPageState extends State<AppShellPage> {
           container: parentContainer,
           onShowAll: () => _showPlan(context, PlanSegment.recurring),
         ),
-        featureNudge: ReminderNudgeCard(container: parentContainer, board: _statusBoard),
+        featureNudge: ReminderNudgeCard(
+          container: parentContainer,
+          board: _statusBoard,
+        ),
         forecast: PlanForecastRow(
           container: parentContainer,
           board: _statusBoard,
@@ -282,9 +367,14 @@ class _AppShellPageState extends State<AppShellPage> {
                                       // Pengingat rutin (ADR-035 §3.8): jadwal dan ketukan notifikasi.
                                       child: RecurringReminderHost(
                                         container: parentContainer,
-                                        onShowRecurring: () => _showPlan(context, PlanSegment.recurring),
+                                        onShowRecurring: () => _showPlan(
+                                          context,
+                                          PlanSegment.recurring,
+                                        ),
                                         // Siapkan dana (ADR-036 §3.6): hitungan fitur `plan`.
-                                        fundingWarnings: () => loadFundingWarnings(parentContainer),
+                                        fundingWarnings: () => loadFundingWarnings(
+                                          parentContainer,
+                                        ),
                                         // Kembali sistem di tab selain Beranda pindah ke Beranda dulu; baru
                                         // dari Beranda aplikasi ditutup (B-33).
                                         child: PopScope<Object?>(
@@ -292,55 +382,51 @@ class _AppShellPageState extends State<AppShellPage> {
                                           onPopInvokedWithResult: (didPop, _) {
                                             if (!didPop) _onDestinationSelected(context, _homeTabIndex);
                                           },
-                                          child: Scaffold(
-                                            body: IndexedStack(
-                                              index: _activeTab,
-                                              // `IndexedStack` menjaga tab tersembunyi tetap hidup;
-                                              // tur hanya boleh mulai di tab yang tampil (ADR-021 §3.3).
-                                              children: [
-                                                for (final (i, tab) in tabsFor(context).indexed)
-                                                  TourVisibility(visible: i == _activeTab, child: tab),
-                                              ],
-                                            ),
-                                            bottomNavigationBar: DsNavBar(
-                                              currentIndex: _activeTab,
-                                              onSelected: (tabIndex) => _onDestinationSelected(context, tabIndex),
-                                              items: [
-                                                DsNavItem(
-                                                  icon: Icons.home_outlined,
-                                                  asset: ClayIcons.house,
-                                                  label: t.appShell.homeTabLabel,
-                                                ),
-                                                DsNavItem(
-                                                  icon: Icons.receipt_long_outlined,
-                                                  asset: ClayIcons.receipt,
-                                                  label: t.appShell.transactionsTabLabel,
-                                                ),
-                                                DsNavItem(
-                                                  icon: Icons.event_note_outlined,
-                                                  asset: ClayIcons.calendar,
-                                                  label: t.appShell.planTabLabel,
-                                                ),
-                                                DsNavItem(
-                                                  icon: Icons.account_balance_wallet_outlined,
-                                                  asset: ClayIcons.walletNav,
-                                                  label: t.appShell.walletsTabLabel,
-                                                ),
-                                              ],
-                                              centerLabel: t.appShell.recordAction,
-                                              centerHint: t.appShell.recordVoiceHint,
-                                              onCenterPressed: () => unawaited(_openRecord(context)),
-                                              onCenterLongPress: () => unawaited(_openRecord(context, voice: true)),
-                                              // Satu tombol, dua langkah tur: Catat lalu tekan lama
-                                              // untuk suara (ADR-021, ADR-034 §3.3).
-                                              centerWrapper: (button) => SpotlightTarget(
-                                                spotlightKey: SpotlightKey.homeVoice,
-                                                child: SpotlightTarget(
-                                                  spotlightKey: SpotlightKey.homeRecord,
-                                                  child: button,
-                                                ),
-                                              ),
-                                            ),
+                                          child: Builder(
+                                            builder: (context) {
+                                              final placement = ShellNavLayout.placementOf(
+                                                context,
+                                              );
+                                              final tabsView = IndexedStack(
+                                                index: _activeTab,
+                                                // `IndexedStack` menjaga tab tersembunyi tetap hidup;
+                                                // tur hanya boleh mulai di tab yang tampil (ADR-021 §3.3).
+                                                children: [
+                                                  for (final (i, tab) in tabsFor(
+                                                    context,
+                                                  ).indexed)
+                                                    TourVisibility(
+                                                      visible: i == _activeTab,
+                                                      child: tab,
+                                                    ),
+                                                ],
+                                              );
+                                              // Layar dalam iPhone Duo (lebar): navigasi jadi rel samping.
+                                              return Scaffold(
+                                                body: placement.isSide
+                                                    ? Row(
+                                                        children: [
+                                                          // Rel menempati strip kanan, jadi isi tak lagi
+                                                          // menyisakan inset kanan di sebelahnya.
+                                                          Expanded(
+                                                            child: MediaQuery.removePadding(
+                                                              context: context,
+                                                              removeRight: true,
+                                                              child: tabsView,
+                                                            ),
+                                                          ),
+                                                          _buildNav(context, placement),
+                                                        ],
+                                                      )
+                                                    : tabsView,
+                                                bottomNavigationBar: placement.isSide
+                                                    ? null
+                                                    : _buildNav(
+                                                        context,
+                                                        placement,
+                                                      ),
+                                              );
+                                            },
                                           ),
                                         ),
                                       ),

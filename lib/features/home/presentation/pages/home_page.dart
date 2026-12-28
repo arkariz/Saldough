@@ -95,6 +95,9 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  /// Lebar isi (dp) mulai dua kolom, mis. layar dalam iPhone Duo.
+  static const double _wideMinWidth = 720;
+
   final ScrollController _scroll = ScrollController();
 
   /// Naik tiap klaim misi tiruan; memutar goyangan pil level.
@@ -156,7 +159,10 @@ class _HomePageState extends State<HomePage> {
       badge: Container(
         width: 16,
         height: 16,
-        decoration: BoxDecoration(color: c.incomeContainer, shape: BoxShape.circle),
+        decoration: BoxDecoration(
+          color: c.incomeContainer,
+          shape: BoxShape.circle,
+        ),
         child: DsIdleMotion(child: Icon(Icons.eco, size: 11, color: c.income)),
       ),
       collapsedTitle: state.hasNoWallets
@@ -168,7 +174,10 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(width: 6),
                 Text(
                   AppMoneyFormatter.format(state.layers.total),
-                  style: ds.typography.pixelLabel.copyWith(fontSize: 13, color: c.actionPrimary),
+                  style: ds.typography.pixelLabel.copyWith(
+                    fontSize: 13,
+                    color: c.actionPrimary,
+                  ),
                 ),
               ],
             ),
@@ -177,7 +186,9 @@ class _HomePageState extends State<HomePage> {
         const TutorialInfoButton(tour: TourId.home),
         // Titik masuk layar Akun (ADR-023/024) -- identitas opsional, bukan
         // navigasi bawah karena bukan aktivitas harian.
-        AccountAvatarButton(onPressed: () => context.pushRoute(AccountRouteKeys.page, const EmptyInput())),
+        AccountAvatarButton(
+          onPressed: () => context.pushRoute(AccountRouteKeys.page, const EmptyInput()),
+        ),
       ],
     );
   }
@@ -190,129 +201,195 @@ class _HomePageState extends State<HomePage> {
     // TR-HOME (ADR-021 §3.4): mulai begitu ada dompet. Kartu yang baru
     // muncul belakangan (arus, anggaran, Freelance, transaksi terbaru)
     // disorot sendiri saat pertama tampil -- progres dicatat per langkah.
+    // Layar lebar (layar dalam iPhone Duo): dua kolom. Kiri = keadaan uang
+    // (sapaan, saldo, perlu tindakan, aksi cepat, langkah awal); kanan = yang
+    // dibaca sambil lalu (carousel, Freelance, transaksi terbaru). Di layar
+    // sempit urutannya kiri lalu kanan, jadi tidak ada yang berpindah.
+    final left = <Widget>[
+      AccountUserBuilder(
+        builder: (context, user) => HomeGreeting(
+          name: _firstName(user),
+          jiggle: _claims,
+          firstRun: !state.hasTransactions,
+        ),
+      ),
+      // Urutan `patterns.md`: total saldo → yang perlu tindakan → bulan
+      // ini → anggaran → freelance → transaksi terbaru.
+      // Tanpa dompet, Beranda langsung ke langkah awal (`BerandaKosong`):
+      // total Rp0 tidak memberi informasi (FR-HOME-005).
+      if (!state.hasNoWallets) ...[
+        gap(),
+        SpotlightTarget(
+          spotlightKey: SpotlightKey.homeBalance,
+          child: HomeBalanceCard(
+            total: state.layers.total,
+            walletCount: state.activeWallets.length,
+            cashFlow: state.hasTransactions ? state.cashFlow : null,
+            footer: widget.forecast,
+          ),
+        ),
+      ],
+      // Kartu rutin menunggu membawa jarak atasnya sendiri (kosong = tidak ada).
+      ?widget.pendingRecurring,
+      ?widget.featureNudge,
+      // Perkiraan saldo akhir periode ada di kartu saldo (footer). Tanpa
+      // kartu saldo (belum ada dompet) widget ini tetap dipasang tak
+      // terlihat supaya slide Siapkan dana dan Oktober dimulai tetap
+      // dilaporkan ke carousel status.
+      if (state.hasNoWallets && widget.forecast != null) Offstage(child: widget.forecast),
+      // Urutan: saldo → aksi cepat → satu carousel (status, wawasan) →
+      // Freelance → transaksi terbaru.
+      if (!state.hasNoWallets) ...[
+        gap(),
+        HomeQuickActions(
+          onOpenReport: () => unawaited(
+            context.pushRoute(
+              AnalysisRouteKeys.open,
+              const AnalysisInput(source: AnalysisSource.home),
+            ),
+          ),
+          onOpenFreelance: () => _thenRefresh(
+            () => context.pushRoute(
+              FreelanceRouteKeys.overview,
+              const EmptyInput(),
+            ),
+          ),
+          notificationAction: widget.notificationAction,
+          appearanceAction: widget.appearanceAction,
+          onClaimed: () => setState(() => _claims++),
+        ),
+      ],
+      // Keadaan awal: kartu misi tiga langkah, tepat di bawah sapaan (tanpa
+      // dompet) atau di bawah aksi cepat (sudah ada dompet).
+      if (!state.hasTransactions) ...[
+        gap(),
+        HomeFirstSteps(
+          hasNoWallets: state.hasNoWallets,
+          hasBudget: budget != null,
+          onRecord: () => _thenRefresh(widget.onRecord),
+          onAddWallet: widget.onShowWallets,
+          onBudget: widget.onShowBudgets,
+        ),
+      ],
+    ];
+    final right = <Widget>[
+      // Slide status nyata tampil walau belum ada dompet (seperti kartu
+      // lama); slide wawasan tiruan hanya bila ada dompet.
+      if (widget.statusBoard != null || budget != null || (hasPreview && !state.hasNoWallets)) ...[
+        gap(DsSpacing.lg),
+        HomeCarouselSection(
+          board: widget.statusBoard,
+          budget: budget,
+          onOpenBudget: widget.onShowBudgets,
+        ),
+      ],
+      if (freelance != null) ...[
+        gap(DsSpacing.lg),
+        DsSectionHeader(
+          title: t.home.freelanceTitle,
+          icon: Icons.work_outline,
+          actionLabel: t.home.seeAll,
+          onAction: () => _thenRefresh(
+            () => context.pushRoute(
+              FreelanceRouteKeys.overview,
+              const EmptyInput(),
+            ),
+          ),
+        ),
+        const SizedBox(height: DsSpacing.sm),
+        SpotlightTarget(
+          spotlightKey: SpotlightKey.homeFreelance,
+          child: HomeFreelanceCard(
+            overview: freelance,
+            onOpen: () => _thenRefresh(
+              () => context.pushRoute(
+                FreelanceRouteKeys.overview,
+                const EmptyInput(),
+              ),
+            ),
+          ),
+        ),
+      ],
+      gap(DsSpacing.lg),
+      if (state.hasTransactions) ...[
+        SpotlightTarget(
+          spotlightKey: SpotlightKey.homeRecent,
+          child: DsSectionHeader(
+            title: t.home.recentTitle,
+            icon: Icons.receipt_long,
+            actionLabel: t.home.seeAll,
+            onAction: widget.onShowTransactions,
+          ),
+        ),
+        const SizedBox(height: DsSpacing.sm),
+        DsListCard(
+          children: [
+            for (final transaction in state.recentTransactions)
+              HomeRecentRow(
+                transaction: transaction,
+                walletsById: state.walletsById,
+                onTap: () => _thenRefresh(
+                  () => context.pushRoute(
+                    TransactionRouteKeys.detail,
+                    TransactionDetailInput(transaction),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        DsFootnote(text: t.home.footnote.toUpperCase()),
+      ] else ...[
+        DsSectionHeader(title: t.home.recentTitle, icon: Icons.receipt_long),
+        const SizedBox(height: DsSpacing.sm),
+        const HomeEmptyLedger(),
+        DsFootnote(text: t.home.footnote.toUpperCase()),
+      ],
+    ];
     return TourTrigger(
       tour: TourId.home,
       ready: !state.hasNoWallets,
-      child: ListView(
-        controller: _scroll,
-        padding: const EdgeInsets.fromLTRB(DsSpacing.md, DsSpacing.sm, DsSpacing.md, DsSpacing.xl + DsSpacing.sm),
-        children: [
-          // Tanpa tampilan (slide pembaruan dan lembar Apa yang baru).
-          ?widget.updateHost,
-          AccountUserBuilder(
-            builder: (context, user) =>
-                HomeGreeting(name: _firstName(user), jiggle: _claims, firstRun: !state.hasTransactions),
-          ),
-          // Urutan `patterns.md`: total saldo → yang perlu tindakan → bulan
-          // ini → anggaran → freelance → transaksi terbaru.
-          // Tanpa dompet, Beranda langsung ke langkah awal (`BerandaKosong`):
-          // total Rp0 tidak memberi informasi (FR-HOME-005).
-          if (!state.hasNoWallets) ...[
-            gap(),
-            SpotlightTarget(
-              spotlightKey: SpotlightKey.homeBalance,
-              child: HomeBalanceCard(
-                total: state.layers.total,
-                walletCount: state.activeWallets.length,
-                cashFlow: state.hasTransactions ? state.cashFlow : null,
-                footer: widget.forecast,
-              ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final wide = box.maxWidth >= _wideMinWidth;
+          // Kolom kanan tak perlu jarak pembuka: kedua kolom mulai sejajar.
+          final rightColumn = right.isNotEmpty && right.first is SizedBox ? right.sublist(1) : right;
+          return ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(
+              DsSpacing.md,
+              DsSpacing.sm,
+              DsSpacing.md,
+              DsSpacing.xl + DsSpacing.sm,
             ),
-          ],
-          // Kartu rutin menunggu membawa jarak atasnya sendiri (kosong = tidak ada).
-          ?widget.pendingRecurring,
-          ?widget.featureNudge,
-          // Perkiraan saldo akhir periode ada di kartu saldo (footer). Tanpa
-          // kartu saldo (belum ada dompet) widget ini tetap dipasang tak
-          // terlihat supaya slide Siapkan dana dan Oktober dimulai tetap
-          // dilaporkan ke carousel status.
-          if (state.hasNoWallets && widget.forecast != null) Offstage(child: widget.forecast),
-          // Urutan: saldo → aksi cepat → satu carousel (status, wawasan) →
-          // Freelance → transaksi terbaru.
-          if (!state.hasNoWallets) ...[
-            gap(),
-            HomeQuickActions(
-              onOpenReport: () => unawaited(
-                context.pushRoute(AnalysisRouteKeys.open, const AnalysisInput(source: AnalysisSource.home)),
-              ),
-              onOpenFreelance: () =>
-                  _thenRefresh(() => context.pushRoute(FreelanceRouteKeys.overview, const EmptyInput())),
-              notificationAction: widget.notificationAction,
-              appearanceAction: widget.appearanceAction,
-              onClaimed: () => setState(() => _claims++),
-            ),
-          ],
-          // Keadaan awal: kartu misi tiga langkah, tepat di bawah sapaan (tanpa
-          // dompet) atau di bawah aksi cepat (sudah ada dompet).
-          if (!state.hasTransactions) ...[
-            gap(),
-            HomeFirstSteps(
-              hasNoWallets: state.hasNoWallets,
-              hasBudget: budget != null,
-              onRecord: () => _thenRefresh(widget.onRecord),
-              onAddWallet: widget.onShowWallets,
-              onBudget: widget.onShowBudgets,
-            ),
-          ],
-          // Slide status nyata tampil walau belum ada dompet (seperti kartu
-          // lama); slide wawasan tiruan hanya bila ada dompet.
-          if (widget.statusBoard != null || budget != null || (hasPreview && !state.hasNoWallets)) ...[
-            gap(DsSpacing.lg),
-            HomeCarouselSection(
-              board: widget.statusBoard,
-              budget: budget,
-              onOpenBudget: widget.onShowBudgets,
-            ),
-          ],
-          if (freelance != null) ...[
-            gap(DsSpacing.lg),
-            DsSectionHeader(
-              title: t.home.freelanceTitle,
-              icon: Icons.work_outline,
-              actionLabel: t.home.seeAll,
-              onAction: () => _thenRefresh(() => context.pushRoute(FreelanceRouteKeys.overview, const EmptyInput())),
-            ),
-            const SizedBox(height: DsSpacing.sm),
-            SpotlightTarget(
-              spotlightKey: SpotlightKey.homeFreelance,
-              child: HomeFreelanceCard(
-                overview: freelance,
-                onOpen: () => _thenRefresh(() => context.pushRoute(FreelanceRouteKeys.overview, const EmptyInput())),
-              ),
-            ),
-          ],
-          gap(DsSpacing.lg),
-          if (state.hasTransactions) ...[
-            SpotlightTarget(
-              spotlightKey: SpotlightKey.homeRecent,
-              child: DsSectionHeader(
-                title: t.home.recentTitle,
-                icon: Icons.receipt_long,
-                actionLabel: t.home.seeAll,
-                onAction: widget.onShowTransactions,
-              ),
-            ),
-            const SizedBox(height: DsSpacing.sm),
-            DsListCard(
-              children: [
-                for (final transaction in state.recentTransactions)
-                  HomeRecentRow(
-                    transaction: transaction,
-                    walletsById: state.walletsById,
-                    onTap: () => _thenRefresh(
-                      () => context.pushRoute(TransactionRouteKeys.detail, TransactionDetailInput(transaction)),
+            children: [
+              // Tanpa tampilan (slide pembaruan dan lembar Apa yang baru).
+              ?widget.updateHost,
+              if (wide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: left,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: DsSpacing.lg),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [gap(), ...rightColumn],
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                ...left,
+                ...right,
               ],
-            ),
-            DsFootnote(text: t.home.footnote.toUpperCase()),
-          ] else ...[
-            DsSectionHeader(title: t.home.recentTitle, icon: Icons.receipt_long),
-            const SizedBox(height: DsSpacing.sm),
-            const HomeEmptyLedger(),
-            DsFootnote(text: t.home.footnote.toUpperCase()),
-          ],
-        ],
+            ],
+          );
+        },
       ),
     );
   }

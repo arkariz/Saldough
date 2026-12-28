@@ -704,6 +704,45 @@ void main() {
     });
   });
 
+  group('AppShellPage -- rel samping iPhone Duo', () {
+    for (final (name, size, right) in [
+      ('layar dalam mendatar', const Size(951, 669), 0.0),
+      ('layar luar', const Size(466, 678), 84.0),
+    ]) {
+      testWidgets(
+        '$name: rel di kanan menggantikan bilah, tab dan Catat berfungsi',
+        (tester) async {
+          tester.view
+            ..physicalSize = size
+            ..devicePixelRatio = 1
+            ..padding = FakeViewPadding(right: right, top: 20);
+          addTearDown(tester.view.reset);
+
+          await tester.pumpWidget(pumpableShell());
+          for (var i = 0; i < 5; i++) {
+            await tester.pump(); // Lima ScopeWidget bersarang, lihat uji di atas.
+          }
+
+          expect(tester.takeException(), isNull);
+          expect(find.byType(DsNavBar), findsNothing);
+          final rail = find.byType(DsNavRail);
+          expect(tester.getRect(rail).right, size.width);
+
+          await tester.tap(find.descendant(of: rail, matching: find.text(t.appShell.walletsTabLabel)));
+          await tester.pumpAndSettle();
+          expect(tester.widget<DsNavRail>(rail).currentIndex, 3);
+          expect(find.widgetWithText(WalletTopBar, t.appShell.walletsTabLabel), findsOneWidget);
+
+          await tester.tap(find.byKey(const ValueKey('nav-catat')));
+          await tester.pumpAndSettle();
+          expect(find.byType(RecordFormHost), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      );
+    }
+  });
+
   group('AppShellPage -- label navigasi di layar sempit', () {
     // Font asli dimuat supaya lebar label terukur seperti di perangkat (bawaan
     // uji memakai Ahem, yang tiap glifnya selebar ukuran font).

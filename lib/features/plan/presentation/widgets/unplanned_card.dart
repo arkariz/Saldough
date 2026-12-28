@@ -154,7 +154,7 @@ class _Row extends StatelessWidget {
             child: Text(label, style: ds.typography.bodySm.copyWith(color: c.onHeroMuted)),
           ),
           const SizedBox(width: 8),
-          Flexible(
+          Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerEnd,
@@ -164,10 +164,13 @@ class _Row extends StatelessWidget {
               ),
             ),
           ),
-          if (onTap != null) ...[
-            const SizedBox(width: 4),
-            Icon(Icons.chevron_right, size: 18, color: c.onHeroMuted),
-          ],
+          const SizedBox(width: 4),
+          // Baris tanpa tujuan tetap menyisakan tempat panah supaya nominalnya
+          // sejajar dengan baris lain.
+          SizedBox(
+            width: 18,
+            child: onTap == null ? null : Icon(Icons.chevron_right, size: 18, color: c.onHeroMuted),
+          ),
         ],
       ),
     );

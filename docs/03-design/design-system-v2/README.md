@@ -173,6 +173,7 @@ dirancang sendiri.
 | `heroGlow` | Cahaya sekitar di sudut kartu saldo (dipakai dengan alfa rendah). | `#10b981` | `#10b981` |
 | `onHero` | Teks dan nominal di kartu saldo. | `#ffffff` | `#ffffff` |
 | `onHeroMuted` | Label dan keterangan di kartu saldo. | `#b3dfc5` | `#b3dfc5` |
+| `onHeroNegative` | Nominal minus di kartu hero; selalu terang karena kartunya gelap di kedua tema. | `#ffdad6` | `#ffb4ab` |
 | `heroAccent` | Prefiks mata uang dan ikon aksen di kartu saldo. | `#6ee7b7` | `#6ee7b7` |
 | `heroTile` | Kotak statistik di kartu saldo (putih 8%). | `#14ffffff` | `#14ffffff` |
 | `heroActionSecondary` | Tombol kedua di kartu saldo. | `#11654a` | `#11654a` |

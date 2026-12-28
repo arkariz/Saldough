@@ -42,6 +42,12 @@ void main() {
     expect(find.text('+Rp0'), findsNothing);
     expect(find.text('+Rp12.000.000'), findsOneWidget);
     expect(find.text('−Rp3.068.500'), findsOneWidget);
+
+    // Rata kanan, sama untuk baris berpanah dan tanpa panah (Di luar rencana).
+    final right = tester.getRect(find.text('Rp0')).right;
+    expect(tester.getRect(find.text('+Rp12.000.000')).right, moreOrLessEquals(right));
+    expect(tester.getRect(find.text('−Rp3.068.500')).right, moreOrLessEquals(right));
+    expect(right, greaterThan(tester.getRect(find.byType(UnplannedCard)).right - 80));
   });
 
   test('nominal rutin nol tanpa tanda', () {

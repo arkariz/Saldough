@@ -55,6 +55,7 @@ final _pairs = <(String, String, double)>[
   ('inversePrimary', 'inverseSurface', 4.5),
   ('onHero', 'heroSurface', 4.5),
   ('onHeroMuted', 'heroSurface', 4.5),
+  ('onHeroNegative', 'heroSurface', 4.5),
   ('heroAccent', 'heroSurface', 3),
   ('primaryContainer', 'onHero', 4.5),
   ('onHero', 'heroActionSecondary', 4.5),

@@ -379,7 +379,9 @@ class _DoneBadge extends StatelessWidget {
 }
 
 /// Menempatkan gelembung di bawah target kalau ruang bawah lebih lapang,
-/// selain itu di atasnya; selalu di dalam area aman layar.
+/// selain itu di atasnya; selalu di dalam area aman layar. Kalau ruangnya
+/// kurang dari [_minHeight] (target tinggi di layar pendek), gelembung boleh
+/// menimpa tepi target supaya isinya tetap terbaca.
 class _BubbleLayout extends SingleChildLayoutDelegate {
   _BubbleLayout({required this.hole, required this.below, required this.padding});
 
@@ -391,6 +393,9 @@ class _BubbleLayout extends SingleChildLayoutDelegate {
   static const _gap = 20.0;
   static const _maxWidth = 380.0;
 
+  /// Tinggi yang selalu disediakan: judul, tiga baris isi, dan tombol.
+  static const _minHeight = 280.0;
+
   double _top(Size size) => padding.top + _margin;
   double _bottom(Size size) => size.height - padding.bottom - _margin;
 
@@ -399,12 +404,13 @@ class _BubbleLayout extends SingleChildLayoutDelegate {
     final size = constraints.biggest;
     final width = math.min(size.width - _margin * 2, _maxWidth);
     final hole = this.hole;
+    final full = math.max(0, _bottom(size) - _top(size)).toDouble();
     final available = hole == null
-        ? _bottom(size) - _top(size)
+        ? full
         : below
         ? _bottom(size) - (hole.bottom + _gap)
         : (hole.top - _gap) - _top(size);
-    return BoxConstraints(maxWidth: width, minWidth: width, maxHeight: math.max(available, 120));
+    return BoxConstraints(maxWidth: width, minWidth: width, maxHeight: math.max(available, math.min(_minHeight, full)));
   }
 
   @override

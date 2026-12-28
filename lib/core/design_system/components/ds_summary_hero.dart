@@ -77,7 +77,7 @@ class DsSummaryHero extends StatelessWidget {
     final ds = context.ds;
     final c = ds.colors;
     final base = c.heroSurface;
-    final barEnd = negative ? c.errorContainer : c.surfaceTint;
+    final barEnd = negative ? c.onHeroNegative : c.surfaceTint;
     final reduced = DsMotion.reduced(context);
     final clamped = ratio.clamp(0.0, 1.0);
 
@@ -197,7 +197,7 @@ class DsSummaryHero extends StatelessWidget {
                         value: amount,
                         builder: (context, current) => Text(
                           format(current),
-                          style: ds.typography.numericalDisplay.copyWith(color: negative ? c.errorContainer : c.onHero),
+                          style: ds.typography.numericalDisplay.copyWith(color: negative ? c.onHeroNegative : c.onHero),
                         ),
                       ),
                     ),

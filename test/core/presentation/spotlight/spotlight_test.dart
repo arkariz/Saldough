@@ -190,6 +190,40 @@ void main() {
     expect(bubbleBottom.bottom, lessThan(add.top));
   });
 
+  testWidgets('target tinggi di layar pendek: isi gelembung tetap terbaca penuh dan di dalam layar', (tester) async {
+    // Seukuran layar luar iPhone Duo; target menyisakan sedikit ruang.
+    tester.view
+      ..physicalSize = const Size(466, 460)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pump(
+      tester,
+      const TourVisibility(
+        visible: true,
+        child: TourTrigger(
+          tour: TourId.wallet,
+          ready: true,
+          child: Scaffold(
+            body: Column(
+              children: [
+                SizedBox(height: 60),
+                SpotlightTarget(
+                  spotlightKey: SpotlightKey.walletSummary,
+                  child: SizedBox(height: 300, child: Placeholder()),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final body = find.text(t.tour.walletSummaryBody);
+    final viewport = tester.getRect(find.ancestor(of: body, matching: find.byType(SingleChildScrollView)).first);
+    expect(viewport.height, greaterThanOrEqualTo(tester.getSize(body).height));
+    expect(tester.getRect(find.text(t.tour.doneAction)).bottom, lessThanOrEqualTo(460));
+  });
+
   testWidgets('tidak mulai selama tab tersembunyi atau belum siap', (tester) async {
     await pump(tester, screen(visible: false));
     expect(find.text(t.tour.walletSummaryTitle), findsNothing);

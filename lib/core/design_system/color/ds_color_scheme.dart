@@ -172,6 +172,7 @@ class DsColorScheme extends ThemeExtension<DsColorScheme> {
     required this.heroGlow,
     required this.onHero,
     required this.onHeroMuted,
+    required this.onHeroNegative,
     required this.heroAccent,
     required this.heroAccentWarm,
     required this.heroTile,
@@ -419,6 +420,10 @@ class DsColorScheme extends ThemeExtension<DsColorScheme> {
   /// Label dan keterangan di kartu saldo.
   final Color onHeroMuted;
 
+  /// Nominal minus di kartu hero. Kartunya gelap di kedua tema, jadi warna ini
+  /// selalu terang; jangan memakai `errorContainer` (merah tua di tema gelap).
+  final Color onHeroNegative;
+
   /// Prefiks mata uang dan ikon aksen di kartu saldo.
   final Color heroAccent;
 
@@ -606,6 +611,7 @@ class DsColorScheme extends ThemeExtension<DsColorScheme> {
     Color? heroGlow,
     Color? onHero,
     Color? onHeroMuted,
+    Color? onHeroNegative,
     Color? heroAccent,
     Color? heroAccentWarm,
     Color? heroTile,
@@ -699,6 +705,7 @@ class DsColorScheme extends ThemeExtension<DsColorScheme> {
       heroGlow: heroGlow ?? this.heroGlow,
       onHero: onHero ?? this.onHero,
       onHeroMuted: onHeroMuted ?? this.onHeroMuted,
+      onHeroNegative: onHeroNegative ?? this.onHeroNegative,
       heroAccent: heroAccent ?? this.heroAccent,
       heroAccentWarm: heroAccentWarm ?? this.heroAccentWarm,
       heroTile: heroTile ?? this.heroTile,
@@ -797,6 +804,7 @@ class DsColorScheme extends ThemeExtension<DsColorScheme> {
       heroGlow: Color.lerp(heroGlow, other.heroGlow, t)!,
       onHero: Color.lerp(onHero, other.onHero, t)!,
       onHeroMuted: Color.lerp(onHeroMuted, other.onHeroMuted, t)!,
+      onHeroNegative: Color.lerp(onHeroNegative, other.onHeroNegative, t)!,
       heroAccent: Color.lerp(heroAccent, other.heroAccent, t)!,
       heroAccentWarm: Color.lerp(heroAccentWarm, other.heroAccentWarm, t)!,
       heroTile: Color.lerp(heroTile, other.heroTile, t)!,
@@ -894,6 +902,7 @@ class DsColorScheme extends ThemeExtension<DsColorScheme> {
     'heroGlow': heroGlow,
     'onHero': onHero,
     'onHeroMuted': onHeroMuted,
+    'onHeroNegative': onHeroNegative,
     'heroAccent': heroAccent,
     'heroAccentWarm': heroAccentWarm,
     'heroTile': heroTile,

@@ -412,6 +412,9 @@ class _AppShellPageState extends State<AppShellPage> {
                                                             child: MediaQuery.removePadding(
                                                               context: context,
                                                               removeRight: true,
+                                                              // Tanpa bilah bawah, isi digulir sampai tepi
+                                                              // layar; tiap daftar punya jarak akhirnya sendiri.
+                                                              removeBottom: true,
                                                               child: tabsView,
                                                             ),
                                                           ),
